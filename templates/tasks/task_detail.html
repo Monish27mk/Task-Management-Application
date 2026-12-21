@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }} — TaskFlow{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <nav aria-label="breadcrumb" class="mb-2">
+            <ol class="breadcrumb small mb-0">
+                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'task_list' %}" class="text-decoration-none">Tasks</a></li>
+                <li class="breadcrumb-item active text-truncate" style="max-width: 220px;" aria-current="page">{{ task.title }}</li>
+            </ol>
+        </nav>
+
+        <div class="card-surface overflow-hidden">
+            <div class="p-4 p-md-5 border-bottom">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="tf-badge {{ task.priority_badge_class }}">
+                        <i class="bi bi-flag-fill"></i>{{ task.priority }} Priority
+                    </span>
+                    {% if task.is_overdue %}
+                        <span class="tf-badge badge-status-overdue">
+                            <i class="bi bi-exclamation-circle-fill"></i>Overdue
+                        </span>
+                    {% else %}
+                        <span class="tf-badge {{ task.status_badge_class }}">
+                            {{ task.status }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <h2 class="fw-bold mb-3 {% if task.status == 'Completed' %}task-completed-title{% endif %}">
+                    {{ task.title }}
+                </h2>
+
+                {% if task.description %}
+                    <div class="text-secondary lh-lg" style="white-space: pre-line;">{{ task.description }}</div>
+                {% else %}
+                    <div class="text-muted fst-italic">No description provided for this task.</div>
+                {% endif %}
+            </div>
+
+            <!-- Metadata Grid -->
+            <div class="p-4 p-md-5 bg-light bg-opacity-50">
+                <div class="row g-3">
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted fw-semibold mb-1">Start Date</div>
+                        <div class="fw-bold text-dark">
+                            <i class="bi bi-calendar-event text-indigo me-1"></i>
+                            {{ task.start_date|date:"M j, Y" }}
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted fw-semibold mb-1">Due Date</div>
+                        <div class="fw-bold {% if task.is_overdue %}text-danger{% elif task.is_due_today %}text-warning{% else %}text-dark{% endif %}">
+                            <i class="bi bi-calendar-check me-1"></i>
+                            {{ task.due_date|date:"M j, Y" }}
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted fw-semibold mb-1">Created</div>
+                        <div class="fw-semibold text-dark">{{ task.created_at|date:"M j, Y" }}</div>
+                    </div>
+
+                    <div class="col-sm-6 col-md-3">
+                        <div class="small text-muted fw-semibold mb-1">Last Updated</div>
+                        <div class="fw-semibold text-dark">{{ task.updated_at|date:"M j, Y" }}</div>
+                    </div>
+
+                    {% if task.completed_at %}
+                        <div class="col-12">
+                            <div class="alert alert-success py-2 px-3 small mb-0 d-inline-flex align-items-center gap-2">
+                                <i class="bi bi-check-circle-fill"></i>
+                                <span>Completed on <strong>{{ task.completed_at|date:"F j, Y \a\t g:i A" }}</strong></span>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Action Footer -->
+            <div class="px-4 px-md-5 py-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 bg-white">
+                <a href="{% url 'task_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Tasks
+                </a>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="post" action="{% url 'task_toggle_complete' task.pk %}" class="m-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'task_detail' task.pk %}">
+                        {% if task.status == 'Completed' %}
+                            <button type="submit" class="btn btn-outline-warning">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Reopen Task
+                            </button>
+                        {% else %}
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check2-circle me-1"></i>Mark Completed
+                            </button>
+                        {% endif %}
+                    </form>
+
+                    <a href="{% url 'task_update' task.pk %}" class="btn btn-primary">
+                        <i class="bi bi-pencil-square me-1"></i>Edit Task
+                    </a>
+
+                    <a href="{% url 'task_delete' task.pk %}" class="btn btn-outline-danger">
+                        <i class="bi bi-trash3 me-1"></i>Delete
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

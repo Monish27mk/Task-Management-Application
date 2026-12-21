@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}My Tasks — TaskFlow{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1" style="letter-spacing: -0.02em;">My Tasks</h2>
+        <p class="text-muted mb-0">
+            Showing <strong class="text-dark">{{ filtered_count }}</strong> task{{ filtered_count|pluralize }}
+            {% if has_active_filters %}matching your filters{% endif %}
+            &middot; {{ filtered_completed }} completed ({{ filtered_completion_rate }}%)
+        </p>
+    </div>
+    <a href="{% url 'task_create' %}" class="btn btn-primary d-inline-flex align-items-center gap-2 align-self-start align-self-md-auto">
+        <i class="bi bi-plus-lg"></i>
+        <span>Add New Task</span>
+    </a>
+</div>
+
+<!-- Search, Filter & Sort Toolbar -->
+<div class="card-surface p-3 p-md-4 mb-4">
+    <form method="get" action="{% url 'task_list' %}">
+        <div class="row g-2 g-md-3 align-items-end">
+            <div class="col-md-4 col-lg-3">
+                <label for="task-search-input" class="form-label small fw-semibold text-muted mb-1">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-search text-muted"></i></span>
+                    <input type="search"
+                           id="task-search-input"
+                           name="q"
+                           value="{{ search_query }}"
+                           class="form-control"
+                           placeholder="Search title or notes... (/)">
+                </div>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="status-filter" class="form-label small fw-semibold text-muted mb-1">Status</label>
+                <select id="status-filter" name="status" class="form-select" data-auto-submit="true">
+                    <option value="">All Statuses</option>
+                    {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                    <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Overdue Only</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="priority-filter" class="form-label small fw-semibold text-muted mb-1">Priority</label>
+                <select id="priority-filter" name="priority" class="form-select" data-auto-submit="true">
+                    <option value="">All Priorities</option>
+                    {% for value, label in priority_choices %}
+                        <option value="{{ value }}" {% if priority_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-2">
+                <label for="date-filter" class="form-label small fw-semibold text-muted mb-1">Date Preset</label>
+                <select id="date-filter" name="date_filter" class="form-select" data-auto-submit="true">
+                    <option value="">Any Date</option>
+                    <option value="today" {% if date_preset == 'today' %}selected{% endif %}>Due Today</option>
+                    <option value="this_week" {% if date_preset == 'this_week' %}selected{% endif %}>Next 7 Days</option>
+                    <option value="upcoming" {% if date_preset == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                    <option value="overdue" {% if date_preset == 'overdue' %}selected{% endif %}>Overdue</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <label for="sort-select" class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+                <select id="sort-select" name="sort" class="form-select" data-auto-submit="true">
+                    <option value="due_asc" {% if sort_by == 'due_asc' %}selected{% endif %}>Due Date (Soonest first)</option>
+                    <option value="due_desc" {% if sort_by == 'due_desc' %}selected{% endif %}>Due Date (Latest first)</option>
+                    <option value="priority_high" {% if sort_by == 'priority_high' %}selected{% endif %}>Priority (High to Low)</option>
+                    <option value="priority_low" {% if sort_by == 'priority_low' %}selected{% endif %}>Priority (Low to High)</option>
+                    <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Status</option>
+                    <option value="title_asc" {% if sort_by == 'title_asc' %}selected{% endif %}>Title (A–Z)</option>
+                    <option value="title_desc" {% if sort_by == 'title_desc' %}selected{% endif %}>Title (Z–A)</option>
+                    <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest Created</option>
+                    <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Oldest Created</option>
+                </select>
+            </div>
+
+            <!-- Custom Due Date Range -->
+            <div class="col-6 col-md-4 col-lg-3">
+                <label for="date-from" class="form-label small fw-semibold text-muted mb-1">Due From</label>
+                <input type="date" id="date-from" name="date_from" value="{{ date_from }}" class="form-control">
+            </div>
+
+            <div class="col-6 col-md-4 col-lg-3">
+                <label for="date-to" class="form-label small fw-semibold text-muted mb-1">Due To</label>
+                <input type="date" id="date-to" name="date_to" value="{{ date_to }}" class="form-control">
+            </div>
+
+            <div class="col-12 col-md-4 col-lg-6 d-flex gap-2 justify-content-lg-end">
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="bi bi-funnel-fill me-1"></i>Apply Filters
+                </button>
+                {% if has_active_filters or sort_by != 'due_asc' %}
+                    <a href="{% url 'task_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-lg me-1"></i>Reset
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Task Table Card -->
+<div class="card-surface overflow-hidden">
+    {% if tasks %}
+        <div class="table-responsive">
+            <table class="table table-tasks align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 46px;" class="text-center">Done</th>
+                        <th>Task</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Start Date</th>
+                        <th>Due Date</th>
+                        <th class="text-end" style="width: 145px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                        <tr>
+                            <td class="text-center">
+                                <form method="post" action="{% url 'task_toggle_complete' task.pk %}" class="m-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit"
+                                            class="task-check-btn {% if task.status == 'Completed' %}completed{% endif %}"
+                                            title="{% if task.status == 'Completed' %}Mark as Pending{% else %}Mark as Completed{% endif %}"
+                                            aria-label="Toggle completion for {{ task.title }}">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </form>
+                            </td>
+                            <td style="min-width: 240px;">
+                                <a href="{% url 'task_detail' task.pk %}"
+                                   class="task-title-link d-block {% if task.status == 'Completed' %}task-completed-title{% endif %}">
+                                    {{ task.title }}
+                                </a>
+                                {% if task.description %}
+                                    <div class="small text-muted text-truncate" style="max-width: 340px;">
+                                        {{ task.description }}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="tf-badge {{ task.priority_badge_class }}">
+                                    {% if task.priority == 'High' %}
+                                        <i class="bi bi-flag-fill"></i>
+                                    {% elif task.priority == 'Medium' %}
+                                        <i class="bi bi-flag"></i>
+                                    {% else %}
+                                        <i class="bi bi-arrow-down-circle"></i>
+                                    {% endif %}
+                                    {{ task.priority }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if task.is_overdue %}
+                                    <span class="tf-badge badge-status-overdue">
+                                        <i class="bi bi-exclamation-circle-fill"></i>Overdue
+                                    </span>
+                                {% elif task.status == 'Completed' %}
+                                    <span class="tf-badge badge-status-completed">
+                                        <i class="bi bi-check-circle-fill"></i>Completed
+                                    </span>
+                                {% elif task.status == 'In Progress' %}
+                                    <span class="tf-badge badge-status-progress">
+                                        <i class="bi bi-arrow-repeat"></i>In Progress
+                                    </span>
+                                {% else %}
+                                    <span class="tf-badge badge-status-pending">
+                                        <i class="bi bi-hourglass-split"></i>Pending
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted text-nowrap">{{ task.start_date|date:"M j, Y" }}</td>
+                            <td class="small text-nowrap {% if task.is_overdue %}text-danger fw-bold{% elif task.is_due_today %}text-warning fw-bold{% else %}text-dark{% endif %}">
+                                {{ task.due_date|date:"M j, Y" }}
+                                {% if task.is_due_today %}
+                                    <div class="small fw-normal text-warning">Today</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a href="{% url 'task_detail' task.pk %}"
+                                   class="btn btn-light border action-icon-btn text-secondary"
+                                   title="View details"
+                                   aria-label="View {{ task.title }}">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'task_update' task.pk %}"
+                                   class="btn btn-light border action-icon-btn text-indigo ms-1"
+                                   title="Edit task"
+                                   aria-label="Edit {{ task.title }}">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+                                <button type="button"
+                                        class="btn btn-light border action-icon-btn text-danger ms-1"
+                                        title="Delete task"
+                                        aria-label="Delete {{ task.title }}"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteTaskModal"
+                                        data-task-title="{{ task.title }}"
+                                        data-delete-url="{% url 'task_delete' task.pk %}">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+            <div class="px-4 py-3 border-top d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
+                <div class="small text-muted">
+                    Page <strong>{{ page_obj.number }}</strong> of <strong>{{ page_obj.paginator.num_pages }}</strong>
+                    ({{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ filtered_count }})
+                </div>
+                <nav aria-label="Task list pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-left"></i></span></li>
+                        {% endif %}
+
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if num == page_obj.number %}
+                                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                            {% elif num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ num }}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link"><i class="bi bi-chevron-right"></i></span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                {% if has_active_filters %}
+                    <i class="bi bi-search"></i>
+                {% else %}
+                    <i class="bi bi-clipboard-check"></i>
+                {% endif %}
+            </div>
+            {% if has_active_filters %}
+                <h5 class="fw-bold">No matching tasks found</h5>
+                <p class="text-muted mb-3">Try adjusting or clearing your search and filter criteria.</p>
+                <a href="{% url 'task_list' %}" class="btn btn-outline-primary">Clear Filters</a>
+            {% else %}
+                <h5 class="fw-bold">You don't have any tasks yet</h5>
+                <p class="text-muted mb-3">Create your first task to start organizing your schedule and tracking progress.</p>
+                <a href="{% url 'task_create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Create Your First Task
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

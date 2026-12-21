@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In — TaskFlow{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+    <div class="auth-card row g-0">
+        <!-- Brand / Value Panel -->
+        <div class="col-lg-5 auth-aside d-none d-lg-flex">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-5">
+                    <span class="brand-icon"><i class="bi bi-check2-square"></i></span>
+                    <span class="fs-4 fw-bold">TaskFlow</span>
+                </div>
+                <h2 class="fw-bold mb-3" style="letter-spacing: -0.02em;">
+                    Stay organized.<br>Finish what matters.
+                </h2>
+                <p class="text-white-50 mb-4">
+                    Manage personal projects, deadlines, and daily priorities from one clean, secure workspace.
+                </p>
+
+                <div class="mt-4">
+                    <div class="auth-feature-item">
+                        <span class="auth-feature-icon"><i class="bi bi-shield-lock"></i></span>
+                        <div>
+                            <div class="fw-semibold">Private &amp; Secure</div>
+                            <div class="small text-white-50">Every account has isolated, authenticated task access.</div>
+                        </div>
+                    </div>
+                    <div class="auth-feature-item">
+                        <span class="auth-feature-icon"><i class="bi bi-funnel"></i></span>
+                        <div>
+                            <div class="fw-semibold">Smart Filtering &amp; Sorting</div>
+                            <div class="small text-white-50">Search by title and slice tasks by status, priority, or date.</div>
+                        </div>
+                    </div>
+                    <div class="auth-feature-item mb-0">
+                        <span class="auth-feature-icon"><i class="bi bi-graph-up-arrow"></i></span>
+                        <div>
+                            <div class="fw-semibold">Real-Time Tracking</div>
+                            <div class="small text-white-50">Monitor completion progress and spot overdue items instantly.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="small text-white-50 position-relative">
+                Built with Python, Django, SQLite &amp; Bootstrap 5
+            </div>
+        </div>
+
+        <!-- Login Form Panel -->
+        <div class="col-lg-7 auth-form-panel d-flex flex-column justify-content-center">
+            <div class="d-flex align-items-center gap-2 mb-4 d-lg-none">
+                <span class="brand-icon"><i class="bi bi-check2-square"></i></span>
+                <span class="fs-4 fw-bold text-dark">TaskFlow</span>
+            </div>
+
+            <h3 class="fw-bold mb-1">Welcome back</h3>
+            <p class="text-muted mb-4">Sign in to access your tasks and dashboard.</p>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show py-2 small" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post" action="{% url 'login' %}" class="needs-validation" novalidate>
+                {% csrf_token %}
+                {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="{{ form.username.id_for_label }}" class="form-label fw-semibold">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                        {{ form.username }}
+                    </div>
+                    {% if form.username.errors %}
+                        <div class="text-danger small mt-1">{{ form.username.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.password.id_for_label }}" class="form-label fw-semibold">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
+                        {{ form.password }}
+                        <button class="btn btn-outline-secondary" type="button" data-toggle-password="{{ form.password.id_for_label }}" aria-label="Show password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    {% if form.password.errors %}
+                        <div class="text-danger small mt-1">{{ form.password.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 mb-3">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                </button>
+            </form>
+
+            <p class="text-center text-muted small mb-0">
+                Don't have an account?
+                <a href="{% url 'register' %}" class="text-indigo fw-semibold text-decoration-none">Create one here</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
